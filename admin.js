@@ -29,7 +29,7 @@
     accountsLoading: false,
     tab: 'stats',
     listSort: 'apply',
-    listMode: 'family',
+    listMode: 'child',
     rrnAll: false,
     shownRrn: {},
     hiddenRrn: {},
@@ -498,7 +498,7 @@
       '<div class="fam-id"><span class="id-chip">' + esc(f.id) + '</span><strong class="fam-name">' + esc(f.guardianName) + '</strong>' +
       '<span class="muted">' + esc(f.guardianPhone) + '</span></div>' +
       '<div class="badges"><span class="badge badge-muted">자녀 ' + comma(f.childCount) + '명</span>' +
-      '<span class="badge badge-muted">참가비 ' + fmt.won(f.fee) + '</span>' + payBadge(f.payment) +
+      '<span class="badge badge-muted">참가비 ' + fmt.won(f.fee) + '</span>' + payToggleButton(f) +
       '<span class="badge badge-info">접수 ' + esc(shortStamp(f.appliedAt)) + '</span></div>' +
       '</div>';
   }
@@ -516,8 +516,8 @@
         '<button type="button" class="seg-btn' + (sortAge ? ' active' : '') + '" data-act="set-sort" data-sort="age" aria-pressed="' + sortAge + '">나이순</button>' +
       '</div>' +
       '<div class="seg-btns" role="group" aria-label="보기 방식">' +
-        '<button type="button" class="seg-btn' + (view === 'family' ? ' active' : '') + '" data-act="set-view" data-view="family" aria-pressed="' + (view === 'family') + '">가족별 보기</button>' +
         '<button type="button" class="seg-btn' + (view === 'child' ? ' active' : '') + '" data-act="set-view" data-view="child" aria-pressed="' + (view === 'child') + '">아동별 보기</button>' +
+        '<button type="button" class="seg-btn' + (view === 'family' ? ' active' : '') + '" data-act="set-view" data-view="family" aria-pressed="' + (view === 'family') + '">가족별 보기</button>' +
       '</div>' +
       (admin ? '<button type="button" class="btn btn-sm" data-act="toggle-rrn-all">' + (state.rrnAll ? '주민등록번호 전체 가림' : '주민등록번호 전체 보기') + '</button>' : '') +
       '<span class="toolbar-info">총 ' + comma(fams.length) + '가족 · ' + comma(totalKids) + '명</span>' +
@@ -561,7 +561,7 @@
           '<td>' + esc(f.guardianPhone) + '</td>' +
           (admin ? '<td class="rrn-cell">' + rrnCell(c) + '</td>' : '') +
           '<td>' + esc(f.id) + '</td>' +
-          '<td>' + payBadge(f.payment) + '</td>' +
+          '<td class="c">' + payToggleButton(f) + '</td>' +
           '</tr>';
       }).join('');
       html += '<div class="table-scroll"><table class="tbl list-tbl"><thead><tr>' +
