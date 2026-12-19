@@ -7,4 +7,4 @@
 //  3. 주소를 넣으면 보호자 신청, 입금 확인, 통계, 계정 관리가 실제로 동작합니다.
 //  4. 비워 두면 화면 맨 위에 연동 주소 안내 띠가 보입니다.
 
-window.TSS_GAS_URL = '';
+window.TSS_GAS_URL = 'https://script.google.com/macros/s/AKfycbytzyRgjXMzwsMxfvU9pDuFt6Mq7BUEMQGR9YJ8i00V54ANPXkzkAFz22mvWU4bq2I/exec';
