@@ -367,3 +367,24 @@
   .login-lead a { color: var(--brown); font-weight: 700; }
   .login-card .field { margin-bottom: 12px; }
   .login-card .hint { margin-top: 12px; font-size: 16px; color: var(--muted); }
+
+  /* 클릭 가능한 입금 통계 카드 */
+  .stat-card-btn { width: 100%; text-align: left; font: inherit; cursor: pointer; transition: transform .08s ease, box-shadow .12s ease, border-color .12s ease; }
+  .stat-card-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(90, 74, 42, .12); }
+  .stat-card-btn:focus-visible { outline: 3px solid #D9B96A; outline-offset: 2px; }
+  .stat-card-btn.is-todo { border-color: #D98A82; background: #FFF5F5; }
+  .stat-card-btn.is-todo .stat-value { color: #991B1B; }
+  .stat-card-btn.is-done { border-color: #6FBF8B; background: #F0FDF4; }
+  .stat-card-btn.is-done .stat-value { color: #166534; }
+  .stat-cta { margin-top: 8px; font-size: 14px; font-weight: 800; color: var(--brown); text-decoration: underline; text-underline-offset: 3px; }
+  .stat-card-btn.is-todo .stat-cta { color: #991B1B; }
+  .stat-card-btn.is-done .stat-cta { color: #166534; }
+
+  /* 전체 명단 칼럼 제목 정렬 버튼 */
+  th.sortable { padding: 0; }
+  .th-sort-btn { display: inline-flex; align-items: center; gap: 4px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; text-align: left; }
+  th.sortable.num .th-sort-btn { justify-content: flex-end; }
+  th.sortable.c .th-sort-btn { justify-content: center; }
+  .th-sort-btn:hover { background: rgba(138, 106, 47, .09); }
+  .th-sort-btn.is-active { color: #6B4D1E; background: rgba(217, 185, 106, .22); }
+  .sort-ind { font-size: 12px; }

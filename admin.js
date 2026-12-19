@@ -30,6 +30,8 @@
     tab: 'stats',
     listSort: 'apply',
     listMode: 'child',
+    childSortCol: '',
+    childSortDir: 'asc',
     rrnAll: false,
     shownRrn: {},
     hiddenRrn: {},
@@ -161,6 +163,8 @@
       state.payBusy = {};
       state.listSort = 'apply';
       state.listMode = 'child';
+      state.childSortCol = '';
+      state.childSortDir = 'asc';
       hide($('#loginView'));
       show($('#staffView'));
       renderStaff();
@@ -358,6 +362,15 @@
     return '<div class="stat-card"><p class="stat-label">' + esc(label) + '</p><p class="stat-value">' + value + '</p>' + (note ? '<p class="stat-note">' + note + '</p>' : '') + '</div>';
   }
 
+  function statCardBtn(label, value, note, filter, cls) {
+    return '<button type="button" class="stat-card stat-card-btn ' + (cls || '') + '" data-act="go-pay-filter" data-filter="' + esc(filter) + '">' +
+      '<p class="stat-label">' + esc(label) + '</p>' +
+      '<p class="stat-value">' + value + '</p>' +
+      (note ? '<p class="stat-note">' + note + '</p>' : '') +
+      '<p class="stat-cta">' + (filter === 'todo' ? '미확인 명단 보기' : '확인 명단 보기') + '</p>' +
+      '</button>';
+  }
+
   function barRow(label, count, total, cls) {
     var p = total ? Math.round((count / total) * 1000) / 10 : 0;
     return '<div class="bar-row"><span class="bar-label">' + esc(label) + '</span>' +
@@ -406,8 +419,8 @@
         statCard('신청 아동', comma(s.children) + '명', '정원 ' + comma(s.capacity) + '명 중 · 남은 자리 ' + comma(s.remaining) + '명') +
         statCard('대기자', comma(s.waitlist) + '가족', '정원 마감 뒤 등록된 대기자') +
         statCard('참가비 총예정액', fmt.won(s.totalFee), comma(s.families) + '가족 · ' + comma(s.children) + '명') +
-        statCard('입금 확인액', fmt.won(s.confirmedFee), comma(s.confirmedFam) + '가족 · ' + fmt.pct(s.confirmedFee, s.totalFee)) +
-        statCard('미확인액', fmt.won(s.todoFee), comma(s.todoFam) + '가족 · ' + fmt.pct(s.todoFee, s.totalFee)) +
+        statCardBtn('입금 확인액', fmt.won(s.confirmedFee), comma(s.confirmedFam) + '가족 · ' + fmt.pct(s.confirmedFee, s.totalFee), 'done', 'is-done') +
+        statCardBtn('미확인액', fmt.won(s.todoFee), comma(s.todoFam) + '가족 · ' + fmt.pct(s.todoFee, s.totalFee), 'todo', 'is-todo') +
       '</div>' +
       '<div class="card">' +
         '<h2 class="sec-title">정원 진행</h2>' +
@@ -542,12 +555,41 @@
       }).join('');
     } else {
       var rows = allChildren(fams);
-      if (sortAge) {
+      var col = state.childSortCol;
+      var dir = state.childSortDir === 'desc' ? -1 : 1;
+      if (col) {
+        rows.sort(function (x, y) {
+          var cx = x.c, cy = y.c, fx = x.f, fy = y.f, cmp = 0;
+          if (col === 'name') cmp = String(cx.name || '').localeCompare(String(cy.name || ''), 'ko');
+          else if (col === 'gender') cmp = String(cx.gender || '').localeCompare(String(cy.gender || ''), 'ko');
+          else if (col === 'age') cmp = (Number(cx.age) || 0) - (Number(cy.age) || 0);
+          else if (col === 'org') cmp = String(cx.org || '').localeCompare(String(cy.org || ''), 'ko');
+          else if (col === 'grade') cmp = String(cx.grade || '').localeCompare(String(cy.grade || ''), 'ko');
+          else if (col === 'guardian') cmp = String(fx.guardianName || '').localeCompare(String(fy.guardianName || ''), 'ko');
+          else if (col === 'phone') cmp = String(fx.guardianPhone || '').localeCompare(String(fy.guardianPhone || ''));
+          else if (col === 'familyId') cmp = String(fx.id || '').localeCompare(String(fy.id || ''), 'ko', { numeric: true });
+          else if (col === 'paid') {
+            var px = payStatusOf(fx) === '확인' ? 1 : 0;
+            var py = payStatusOf(fy) === '확인' ? 1 : 0;
+            cmp = px - py;
+          }
+          if (cmp === 0) cmp = String(cx.id || '').localeCompare(String(cy.id || ''), 'ko', { numeric: true });
+          return cmp * dir;
+        });
+      } else if (sortAge) {
         rows.sort(function (x, y) {
           return (x.c.age - y.c.age) || String(x.c.name).localeCompare(String(y.c.name), 'ko') || String(x.c.id).localeCompare(String(y.c.id));
         });
       }
       if (!rows.length) return html + '<div class="card empty-note">접수된 신청이 없습니다.</div>';
+      var sortTh = function (key, label, cls) {
+        var active = state.childSortCol === key;
+        var ind = active ? (state.childSortDir === 'desc' ? ' ▼' : ' ▲') : '';
+        var ariaSort = active ? (state.childSortDir === 'desc' ? 'descending' : 'ascending') : 'none';
+        return '<th class="sortable' + (cls ? ' ' + cls : '') + '" aria-sort="' + ariaSort + '">' +
+          '<button type="button" class="th-sort-btn' + (active ? ' is-active' : '') + '" data-act="sort-col" data-col="' + key + '">' +
+          esc(label) + '<span class="sort-ind" aria-hidden="true">' + ind + '</span></button></th>';
+      };
       var body = rows.map(function (r, i) {
         var c = r.c, f = r.f;
         return '<tr>' +
@@ -565,9 +607,18 @@
           '</tr>';
       }).join('');
       html += '<div class="table-scroll"><table class="tbl list-tbl"><thead><tr>' +
-        '<th class="num">연번</th><th>아동명</th><th>성별</th><th class="num">나이</th><th>소속</th><th>학년</th><th>보호자</th><th>보호자 연락처</th>' +
+        '<th class="num">연번</th>' +
+        sortTh('name', '아동명') +
+        sortTh('gender', '성별') +
+        sortTh('age', '나이', 'num') +
+        sortTh('org', '소속') +
+        sortTh('grade', '학년') +
+        sortTh('guardian', '보호자') +
+        sortTh('phone', '보호자 연락처') +
         (admin ? '<th>주민등록번호</th>' : '') +
-        '<th>가족ID</th><th>입금</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+        sortTh('familyId', '가족ID') +
+        sortTh('paid', '입금', 'c') +
+        '</tr></thead><tbody>' + body + '</tbody></table></div>';
     }
     return html;
   }
@@ -740,8 +791,8 @@
     return '' +
       '<div class="stat-grid">' +
         statCard('최종 참가비 총입금내역', fmt.won(totalFee), comma(totals.count) + '가족 · ' + comma(allChildren(fams).length) + '명 기준') +
-        statCard('입금 확인액', fmt.won(totals.confirmedFee), comma(totals.confirmedCount) + '가족 · ' + fmt.pct(totals.confirmedFee, totalFee)) +
-        statCard('미확인액', fmt.won(totals.todoFee), comma(totals.todoCount) + '가족 · ' + fmt.pct(totals.todoFee, totalFee)) +
+        statCardBtn('입금 확인액', fmt.won(totals.confirmedFee), comma(totals.confirmedCount) + '가족 · ' + fmt.pct(totals.confirmedFee, totalFee), 'done', 'is-done') +
+        statCardBtn('미확인액', fmt.won(totals.todoFee), comma(totals.todoCount) + '가족 · ' + fmt.pct(totals.todoFee, totalFee), 'todo', 'is-todo') +
       '</div>' +
       '<div class="card">' +
         '<h2 class="sec-title">날짜별 입금내역 및 일별 총금액</h2>' +
@@ -1544,7 +1595,31 @@
         updatePayListArea();
         return;
       }
-      if (act === 'set-sort') { state.listSort = el.getAttribute('data-sort'); renderTab(); }
+      if (act === 'set-sort') { state.listSort = el.getAttribute('data-sort'); state.childSortCol = ''; renderTab(); }
+      else if (act === 'sort-col') {
+        var col = el.getAttribute('data-col');
+        if (state.childSortCol === col) {
+          state.childSortDir = state.childSortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.childSortCol = col;
+          state.childSortDir = 'asc';
+        }
+        renderTab();
+      }
+      else if (act === 'go-pay-filter') {
+        var fval = el.getAttribute('data-filter') || 'todo';
+        state.payFilter = fval;
+        state.payQuery = '';
+        if (state.tab !== 'payments') {
+          switchTab('payments');
+        } else {
+          renderTab();
+        }
+        setTimeout(function () {
+          var target = $('#payListArea');
+          if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
       else if (act === 'set-view') { state.listMode = el.getAttribute('data-view'); renderTab(); }
       else if (act === 'toggle-rrn') {
         toggleRrn(el.getAttribute('data-cid'));
