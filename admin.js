@@ -1184,21 +1184,30 @@
 
   function renderReportsTab() {
     var admin = isAdminRole();
-    function card(kind, title, desc, btnLabel) {
+    var sheetUrl = 'https://docs.google.com/spreadsheets/d/1ORgFZbWDfpOgq9e5qTsWeOpPjjMQohKzLlO3kgvubVE/edit';
+    function card(kind, title, desc) {
       return '<div class="report-card"><h2>' + esc(title) + '</h2><p>' + esc(desc) + '</p>' +
-        '<button type="button" class="btn btn-primary" data-act="print-report" data-kind="' + kind + '">' + esc(btnLabel) + '</button></div>';
+        '<div class="report-actions">' +
+          '<button type="button" class="btn btn-primary" data-act="preview-report" data-kind="' + kind + '">미리보기 · PDF</button>' +
+          '<button type="button" class="btn" data-act="download-report-csv" data-kind="' + kind + '">구글시트·엑셀(CSV)</button>' +
+          '<button type="button" class="btn btn-ghost" data-act="print-report" data-kind="' + kind + '">바로 인쇄</button>' +
+        '</div></div>';
     }
-    return '<div class="report-grid">' +
-      card('apply', '신청순 명단 (A4 세로)', '접수한 순서대로 가족과 자녀 정보를 출력합니다.', '신청순 명단 인쇄') +
-      card('age', '나이순 명단 (A4 세로)', '어린 아동부터 나이 순으로 정렬한 자녀 명단을 출력합니다.', '나이순 명단 인쇄') +
-      card('payments', '입금내역서 (A4 가로)', '날짜별 입금 합계와 건별 입금 확인표, 최종 참가비 총입금내역을 출력합니다.', '입금내역서 인쇄') +
-      card('stats', '통계 요약 (A4 세로)', '신청·성별·나이 구역·참가비·입금 현황을 한 장에 정리해 출력합니다.', '통계 요약 인쇄') +
+    return '<div class="card sheet-link-card">' +
+      '<div><strong>연결된 구글 시트 원본 보기</strong><p class="field-hint" style="margin:4px 0 0;">전체 신청·아동·입금·대기자 시트를 구글 시트 앱이나 브라우저에서 바로 열고 내려받을 수 있습니다.</p></div>' +
+      '<a class="btn btn-primary" href="' + sheetUrl + '" target="_blank" rel="noopener noreferrer">구글 시트 열기</a>' +
+      '</div>' +
+      '<div class="report-grid">' +
+      card('apply', '신청순 명단 (A4 세로)', '접수한 순서대로 가족과 자녀 정보를 정리합니다.') +
+      card('age', '나이순 명단 (A4 세로)', '어린 아동부터 나이 순으로 정렬한 자녀 명단입니다.') +
+      card('payments', '입금내역서 (A4 가로)', '날짜별 입금 합계와 건별 입금 확인표, 최종 참가비 총입금내역입니다.') +
+      card('stats', '통계 요약 (A4 세로)', '신청·성별·나이 구역·참가비·입금 현황을 한 장에 정리합니다.') +
       '</div>' +
       (admin
-        ? '<div class="card"><label class="check-row"><input type="checkbox" id="printShowRrn"' + (state.printShowRrn ? ' checked' : '') + '><span>명단에 주민등록번호를 그대로 표시해 인쇄합니다. (관리자 전용)</span></label>' +
-          '<p class="field-hint">꺼 두면 주민등록번호 칸이 ******로 가려져 인쇄됩니다. 주민등록번호가 들어가는 것은 신청순 명단과 나이순 명단이며, 입금내역서와 통계 요약에는 들어가지 않습니다. 직원 계정 인쇄물에는 주민등록번호 칸 자체가 없습니다.</p></div>'
-        : '<p class="field-hint list-note">직원 계정 인쇄물에는 보험용 개인식별번호가 들어가지 않습니다.</p>') +
-      '<p class="field-hint">인쇄 버튼을 누르면 인쇄용 화면이 만들어지고 인쇄 창이 열립니다. 인쇄 창에서 용지 크기(A4)와 방향을 확인해 주세요. 화면의 버튼과 메뉴는 인쇄물에 나오지 않습니다.</p>';
+        ? '<div class="card"><label class="check-row"><input type="checkbox" id="printShowRrn"' + (state.printShowRrn ? ' checked' : '') + '><span>명단에 주민등록번호를 그대로 표시해 출력·저장합니다. (관리자 전용)</span></label>' +
+          '<p class="field-hint">꺼 두면 주민등록번호 칸이 ******로 가려집니다. 직원 계정 보고서에는 주민등록번호 칸 자체가 없습니다.</p></div>'
+        : '<p class="field-hint list-note">직원 계정 보고서에는 보험용 개인식별번호가 들어가지 않습니다.</p>') +
+      '<p class="field-hint">휴대폰에 프린터가 연결돼 있지 않아도 [미리보기 · PDF]에서 화면으로 보고 HTML로 저장하거나, 인쇄 창 대상 프린터에서 "PDF로 저장"을 고르실 수 있습니다. [구글시트·엑셀(CSV)]는 바로 파일로 저장됩니다.</p>';
   }
 
   function rptHeader(title, extra) {
@@ -1480,12 +1489,164 @@
     el.textContent = '@page { size: A4 ' + orientation + '; margin: 12mm; }';
   }
 
+  function reportLabel(kind) {
+    if (kind === 'age') return '나이순_명단';
+    if (kind === 'payments') return '입금내역서';
+    if (kind === 'stats') return '통계_요약';
+    return '신청순_명단';
+  }
+
+  function triggerDownload(filename, content, mime) {
+    try {
+      var blob = new Blob([content], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 250);
+      toast(filename + ' 저장을 시작했습니다.');
+    } catch (e) {
+      toast('파일 저장을 시작하지 못했습니다.', true);
+    }
+  }
+
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function downloadReportCsv(kind) {
+    var fams = (state.data && state.data.families) || [];
+    var admin = isAdminRole();
+    var showRrn = admin && state.printShowRrn;
+    var rows = [];
+    if (kind === 'apply' || kind === 'age') {
+      var header = ['연번', '접수일', '가족ID', '보호자', '보호자 연락처', '아동명', '성별', '나이', '소속', '학년', '아동 연락처'];
+      if (admin) header.push('주민등록번호');
+      header.push('입금상태');
+      rows.push(header);
+      var list = allChildren(fams);
+      if (kind === 'age') {
+        list.sort(function (x, y) {
+          return (x.c.age - y.c.age) || String(x.c.name).localeCompare(String(y.c.name), 'ko') || String(x.c.id).localeCompare(String(y.c.id));
+        });
+      }
+      list.forEach(function (r, idx) {
+        var f = r.f, c = r.c;
+        var line = [
+          idx + 1,
+          String(f.appliedAt || '').slice(0, 10),
+          f.id,
+          f.guardianName,
+          f.guardianPhone,
+          c.name,
+          c.gender,
+          c.age,
+          c.org || '',
+          c.grade || '',
+          c.phone || ''
+        ];
+        if (admin) line.push(showRrn ? (c.rrn || '') : '******');
+        line.push(payStatusOf(f) === '확인' ? '확인' : '미확인');
+        rows.push(line);
+      });
+    } else if (kind === 'payments') {
+      rows.push(['가족ID', '보호자', '아동', '자녀수', '참가비', '입금자명', '입금일자', '입금상태', '확인자', '확인시각']);
+      fams.forEach(function (f) {
+        var p = f.payment || { status: '미확인' };
+        var childNames = (f.children || []).map(function (c) { return c.name; }).join(', ');
+        rows.push([
+          f.id, f.guardianName, childNames, f.childCount, f.fee,
+          f.depositor, f.depositDate, p.status === '확인' ? '입금확인' : '미확인',
+          p.confirmedBy || '', p.confirmedAt || ''
+        ]);
+      });
+    } else {
+      var s = computeStats();
+      rows.push(['항목', '값', '비고']);
+      rows.push(['신청 가족', s.families, '가족']);
+      rows.push(['신청 아동', s.children, '정원 ' + s.capacity + '명 중']);
+      rows.push(['남은 자리', s.remaining, '명']);
+      rows.push(['대기자', s.waitlist, '가족']);
+      rows.push(['참가비 총예정액', s.totalFee, '원']);
+      rows.push(['입금 확인액', s.confirmedFee, s.confirmedFam + '가족']);
+      rows.push(['미확인액', s.todoFee, s.todoFam + '가족']);
+      rows.push(['남아', s.male, '명']);
+      rows.push(['여아', s.female, '명']);
+    }
+    var csv = '\uFEFF' + rows.map(function (line) { return line.map(csvCell).join(','); }).join('\r\n');
+    var stamp = nowStampClient().slice(0, 10).replace(/-/g, '');
+    triggerDownload('여름불교학교_' + reportLabel(kind) + '_' + stamp + '.csv', csv, 'text/csv;charset=utf-8;');
+  }
+
+  function buildStandaloneReportHtml(kind) {
+    var orientation = kind === 'payments' ? 'landscape' : 'portrait';
+    var inner = buildReport(kind);
+    return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>여름불교학교 ' + esc(reportLabel(kind).replace(/_/g, ' ')) + '</title>' +
+      '<style>@page{size:A4 ' + orientation + ';margin:12mm;}body{font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;color:#222;margin:16px;font-size:13px;}' +
+      '.rpt-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #5A4A2A;padding-bottom:8px;margin-bottom:14px;gap:12px;}' +
+      '.rpt-temple{margin:0;color:#666;font-size:12px;}.rpt-title{margin:2px 0 0;font-size:20px;}.rpt-meta{text-align:right;font-size:11px;color:#555;}' +
+      'table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:12px;}th,td{border:1px solid #C8C0AA;padding:6px 7px;text-align:left;}th{background:#F7F1DC;font-weight:700;}' +
+      '.num{text-align:right;}.c{text-align:center;}.nw{white-space:nowrap;}.rpt-sum{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;}.rpt-box{border:1px solid #D8CCA8;background:#FFFDF3;padding:8px 12px;border-radius:8px;min-width:130px;}.rpt-box span{display:block;font-size:11px;color:#666;}.rpt-box b{font-size:15px;}' +
+      '.rpt-sec{font-weight:700;margin:14px 0 6px;font-size:14px;}.rpt-foot{font-size:11px;color:#666;border-top:1px solid #DDD;padding-top:8px;margin-top:16px;}' +
+      '.no-print{margin-bottom:12px;text-align:right;}.no-print button{padding:8px 14px;font-size:14px;font-weight:700;border-radius:8px;border:1px solid #8A6A2F;background:#FFF8D6;cursor:pointer;}' +
+      '@media print{.no-print{display:none!important;}body{margin:0;}}</style></head><body>' +
+      '<div class="no-print"><button onclick="window.print()">PDF로 저장 / 인쇄</button></div>' +
+      inner + '</body></html>';
+  }
+
+  function downloadReportHtml(kind) {
+    var stamp = nowStampClient().slice(0, 10).replace(/-/g, '');
+    triggerDownload('여름불교학교_' + reportLabel(kind) + '_' + stamp + '.html', buildStandaloneReportHtml(kind), 'text/html;charset=utf-8;');
+  }
+
+  function closeReportPreview() {
+    var ov = document.getElementById('reportPreviewOverlay');
+    if (ov) ov.parentNode.removeChild(ov);
+  }
+
+  function openReportPreview(kind) {
+    closeReportPreview();
+    var ov = document.createElement('div');
+    ov.id = 'reportPreviewOverlay';
+    ov.className = 'rpt-preview-overlay';
+    ov.innerHTML =
+      '<div class="rpt-preview-bar">' +
+        '<strong>' + esc(reportLabel(kind).replace(/_/g, ' ')) + ' 미리보기</strong>' +
+        '<div class="rpt-preview-btns">' +
+          '<button type="button" class="btn btn-primary btn-sm" data-p-act="print">PDF로 저장 / 인쇄</button>' +
+          '<button type="button" class="btn btn-sm" data-p-act="html">HTML 저장</button>' +
+          '<button type="button" class="btn btn-sm" data-p-act="csv">CSV 저장</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-p-act="close">닫기</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="rpt-preview-hint">휴대폰에 프린터가 없으면 [PDF로 저장 / 인쇄]를 누른 뒤 대상 프린터에서 "PDF로 저장"을 선택하거나, [HTML 저장]·[CSV 저장] 버튼으로 파일로 내려받으실 수 있습니다.</p>' +
+      '<div class="rpt-preview-body">' + buildReport(kind) + '</div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-p-act]');
+      if (!b) return;
+      var a = b.getAttribute('data-p-act');
+      if (a === 'close') closeReportPreview();
+      else if (a === 'print') doPrint(kind);
+      else if (a === 'html') downloadReportHtml(kind);
+      else if (a === 'csv') downloadReportCsv(kind);
+    });
+  }
+
   function doPrint(kind) {
     var area = $('#printArea');
     area.innerHTML = buildReport(kind);
     setPageStyle(kind === 'payments' ? 'landscape' : 'portrait');
     setTimeout(function () {
-      try { window.print(); } catch (e) { toast('인쇄 창을 열지 못했습니다. 브라우저 인쇄 단축키를 이용해 주세요.', true); }
+      try { window.print(); } catch (e) { toast('인쇄 창을 열지 못했습니다. [HTML 저장] 또는 [CSV 저장]을 이용해 주세요.', true); }
     }, 80);
   }
 
@@ -1635,6 +1796,8 @@
         var inp = $('#set_정원');
         if (inp) { inp.value = el.getAttribute('data-cap'); inp.focus(); }
       }
+      else if (act === 'preview-report') { openReportPreview(el.getAttribute('data-kind')); }
+      else if (act === 'download-report-csv') { downloadReportCsv(el.getAttribute('data-kind')); }
       else if (act === 'print-report') { doPrint(el.getAttribute('data-kind')); }
     });
 
