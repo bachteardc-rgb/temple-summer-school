@@ -160,7 +160,7 @@
       state.payQuery = '';
       state.payBusy = {};
       state.listSort = 'apply';
-      state.listMode = 'family';
+      state.listMode = 'child';
       hide($('#loginView'));
       show($('#staffView'));
       renderStaff();
