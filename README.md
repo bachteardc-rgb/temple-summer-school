@@ -7,7 +7,8 @@
 
 | 부분 | 어디 | 하는 일 |
 | --- | --- | --- |
-| 화면 | 이 저장소 루트의 `index.html`, `config.js`, `vercel.json` (Vercel) | 보호자 신청 화면과 관리자·직원 관리 화면 |
+| 화면 (신청) | `/` → `index.html` + `common.css` + `common.js` + `apply.js` (Vercel) | 보호자 신청서·마감/대기자 안내 전용. 관리자·직원 로그인 버튼이 없습니다. |
+| 화면 (관리) | `/admin` → `admin.html` + 같은 `common.css`·`common.js` + `admin.js` + `config.js` (Vercel) | 관리자·직원 로그인, 통계, 전체 명단, 통합 검색, 입금내역서(실시간 검색·입금확인 색상 토글 버튼), 대기자, 계정 관리, 설정(모집 정원), 보고서 인쇄 |
 | 서버 | `gas/Code.gs` (Apps Script 웹 앱) | 시트 6개 관리, 로그인, 권한 분리, 정원 마감, 입금 확인, 계정 관리 |
 
 화면은 Apps Script 웹 앱 주소(`/exec`)로 아래 모양의 JSON을 POST로 보냅니다.
@@ -20,9 +21,14 @@
 
 | 파일 | 설명 |
 | --- | --- |
-| `index.html` | 보호자 신청 화면과 관리자·직원 관리 화면 전체 (연노랑 파스텔톤, 이모지 0개, 자체 완결형) |
+| `index.html` | 보호자 신청 페이지 (`https://temple-summer-school.vercel.app/`) |
+| `admin.html` | 관리자·직원 페이지 (`https://temple-summer-school.vercel.app/admin`) |
+| `common.css` | 두 페이지가 함께 쓰는 연노랑 파스텔톤 스타일 (이모지 0개) |
+| `common.js` | 두 페이지가 함께 쓰는 공통 도우미·서버 통신·알림 |
+| `apply.js` | 신청 페이지 동작 (신청서, 대기자 등록) |
+| `admin.js` | 관리자 페이지 동작 (로그인, 관리 탭 전체) |
 | `config.js` | 구글 시트(Apps Script) 연동 주소를 넣는 파일 |
-| `vercel.json` | Vercel 정적 배포 설정 |
+| `vercel.json` | Vercel 정적 배포 설정 (`cleanUrls: true`로 `/admin`을 `admin.html`에 연결) |
 | `gas/Code.gs` | Apps Script 서버 코드 (`doPost` JSON 라우터 포함) |
 | `gas/appsscript.json` | Apps Script 프로젝트 설정 |
 | `gas/배포_안내.md` | 처음 배포하는 순서와 운영 점검표 |

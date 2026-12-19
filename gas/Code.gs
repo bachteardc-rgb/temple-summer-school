@@ -1244,7 +1244,14 @@ var TSS = (function () {
   // ---------------------------------------------------------------------------
 
   function updateSettings_(user, payload) {
-    var input = (payload && payload.settings) || {};
+    var rawInput = (payload && payload.settings) || {};
+    // 설정 항목 이름은 한글 키를 쓰고, 영문 별칭 capacity도 모집 정원(정원)으로 받아 줍니다.
+    var input = {};
+    Object.keys(rawInput).forEach(function (k) {
+      var key = (k === 'capacity') ? '정원' : k;
+      if (k === 'capacity' && ('정원' in rawInput)) return;
+      input[key] = rawInput[k];
+    });
     var allowed = Object.keys(SETTING_LIMITS).concat(['참가비(1인)', '정원']);
     var unknown = Object.keys(input).filter(function (k) { return allowed.indexOf(k) < 0; });
     if (unknown.length > 0) {
@@ -1265,8 +1272,8 @@ var TSS = (function () {
         }
         next[key] = String(parseInt(val, 10));
       } else if (key === '정원') {
-        if (!/^\d+$/.test(val) || parseInt(val, 10) < 1 || parseInt(val, 10) > 5000) {
-          errors[key] = '정원은 1명~5,000명 사이의 숫자로 입력해 주세요.';
+        if (!/^\d+$/.test(val) || parseInt(val, 10) < 1 || parseInt(val, 10) > 10000) {
+          errors[key] = '모집 정원은 1명~10,000명 사이의 숫자로 입력해 주세요.';
           continue;
         }
         next[key] = String(parseInt(val, 10));
