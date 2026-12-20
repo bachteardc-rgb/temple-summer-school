@@ -185,6 +185,10 @@
   .receipt-kids li { padding: 6px 0 6px 16px; position: relative; }
   .receipt-kids li::before { content: ""; position: absolute; left: 2px; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--brown); }
   .site-foot { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; text-align: center; }
+  .site-foot p + p { margin-top: 6px; }
+  .site-foot-link { font-size: 14px; }
+  .site-foot-link a { color: var(--brown); text-decoration: underline; text-underline-offset: 2px; }
+  .site-foot-link a:hover { color: var(--brown-dark); }
 
   /* 관리 화면 */
   .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
